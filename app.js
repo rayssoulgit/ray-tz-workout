@@ -1,3 +1,4 @@
+import {mergeHistory} from './migration.js';
 import {CATS,PARTS,PROFILES,ensureActivity,hasPerson,activityEntries,addActivity,countMonth,personalRecommend,validateActivity,cutoffFor,calendarDays,shiftMonth,quickAdd,applyMonthlyBase,activeDays} from './activity.js';
 import {KEY,DAYS,NAMES,initialPlan,dayDate,fresh,validate,recommend,latest,newDraft,recordsFor,total,migrate,setCount,normalizeExerciseDraft,changeSets} from './model.js';
 const $=s=>document.querySelector(s), main=$('#main'); let profile=null,people=[];
@@ -5,6 +6,16 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 let state=fresh(),persistOK=true;
 try{const raw=localStorage.getItem(KEY);if(raw){const parsed=JSON.parse(raw);if(validate(parsed)&&validateActivity(parsed))state=migrate(parsed);else persistOK=false}}catch{persistOK=false}
 ensureActivity(state);
+let migrationMessage='';
+if(location.hash.startsWith('#history=')){
+ try{
+  if(!persistOK)throw Error('Storage unavailable');
+  const changed=mergeHistory(state,location.hash.slice(9));
+  if(changed)localStorage.setItem(KEY,JSON.stringify(state));
+  window.history.replaceState(null,'',location.pathname+location.search);
+  migrationMessage=changed?'历史记录已同步':'历史记录已同步过';
+ }catch{migrationMessage='历史同步失败，请保留备份并重试'}
+}
 try{const p=localStorage.getItem('ray-tz-profile');if(PROFILES.includes(p))profile=p}catch{}
 people=profile?[profile]:[];
 let tab='activity',day=profile?personalRecommend(state,profile).day:'Legs',date=dayDate(),activityDate=dayDate(),month=dayDate().slice(0,7),filter='all',trendId='pushup',timerEnd=0,timerLeft=0,timerRunning=false,toastHandle,lastUndo=null;
@@ -108,3 +119,4 @@ function stats(){const counts=countMonth(state,profile,month),sum=Object.values(
 function oldTotals(){const b=state.monthlyBase[profile]?.[month];const last=new Date(Number(month.slice(0,4)),Number(month.slice(5)),0).getDate();const max=month===dayDate().slice(0,7)?dayDate():month+'-'+last;modal(`<h2>补录月度汇总</h2><p class="muted">把备忘录中的累计次数填进来即可。新的汇总应包括截至日期的全部运动，已有明细不再重复计入。</p><label>截至日期<input id="cutoff" type="date" min="${month}-01" max="${max}" value="${b?.through||max}"></label>${CATS.map(c=>`<label>${c.name}<input id="base_${c.id}" type="number" min="0" max="9999" value="${b?.counts[c.id]||0}"></label>`).join('')}<button class="primary full" id="saveBase">保存汇总</button>${b?'<button class="danger full" id="removeBase" style="margin-top:8px">移除旧汇总</button>':''}`);$('#saveBase').onclick=()=>{const through=$('#cutoff').value,counts=Object.fromEntries(CATS.map(c=>[c.id,Number($('#base_'+c.id).value)]));if(!through.startsWith(month)||through>max||Object.values(counts).some(n=>!Number.isInteger(n)||n<0||n>9999)){toast('请检查日期和次数');return}applyMonthlyBase(state,profile,month,through,counts);save();$('#modal').close();render()};if($('#removeBase'))$('#removeBase').onclick=()=>{if(confirm('移除该月旧汇总？逐日记录会保留。')){delete state.monthlyBase[profile][month];save();$('#modal').close();render()}}}
 if(persistOK)save();
 render();
+if(migrationMessage)toast(migrationMessage);
