@@ -1,0 +1,7 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f4f5f0"><meta name="description" content="Ray 与 TZ 的日常运动追踪"><title>Ray × TZ Workout</title><link rel="stylesheet" href="style.css"></head><body>
+<div class="app"><header><div class="brand"><div class="mark">R<span>×</span>T</div><div><strong>ACTIVITY</strong><small id="profileLabel">RAY & TZ</small></div></div><button class="subtle icon" id="settings" aria-label="设置">⚙</button></header>
+<main id="main"></main><nav aria-label="主导航"><button data-tab="activity" class="active"><span>◉</span>记录</button><button data-tab="stats"><span>▥</span>统计</button><button data-tab="today"><span>≡</span>训练</button></nav></div>
+<div class="timer" id="timer" hidden><div><small>组间休息</small><strong id="timerText">01:30</strong></div><button id="timerPause">暂停</button><button id="timerReset">结束</button></div>
+<dialog id="modal"><div id="modalBody"></div><button class="secondary full" id="modalClose">关闭</button></dialog><div id="toast" role="status"></div>
+<input id="importFile" type="file" accept=".json,application/json" hidden>
+<script type="module" src="app.js"></script></body></html>
